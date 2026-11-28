@@ -1,0 +1,337 @@
+AWSTemplateFormatVersion: 2010-09-09
+Description: >-
+  This template creates an instance that will support a website docker image
+Parameters:
+  KeyName:
+    Description: Name of an existing EC2 KeyPair to enable SSH access to the instance
+    Type: 'AWS::EC2::KeyPair::KeyName'
+    ConstraintDescription: must be the name of an existing EC2 KeyPair.
+  # Removed SSH location, it's useless
+Mappings:
+  AWSRegionAMI: # AMI for Ubuntu server in each supported region 
+    us-east-1:   # N. Virginia
+      HVM64: ami-0b6d9d3d33ba97d99
+Resources:
+  VPC:
+    Type: 'AWS::EC2::VPC'
+    Properties:
+      CidrBlock: 192.168.0.0/23
+      Tags:
+        - Key: Application
+          Value: !Ref 'AWS::StackId'
+        - Key: Name
+          Value: Richardson-LB-VPC
+  PublicSubnet:
+    Type: 'AWS::EC2::Subnet'
+    Properties:
+      VpcId: !Ref VPC
+      CidrBlock: 192.168.0.0/24 # TODO: take note of the subnet range
+      Tags:
+        - Key: Application
+          Value: !Ref 'AWS::StackId'
+        - Key: Name
+          Value: Richardson-LB-public-subnet
+  PrivateSubnet:
+    Type: 'AWS::EC2::Subnet'
+    Properties:
+      VpcId: !Ref VPC
+      CidrBlock: 192.168.1.0/24 # TODO: take note of the subnet range
+      Tags:
+        - Key: Application
+          Value: !Ref 'AWS::StackId'
+        - Key: Name
+          Value: Richardson-LB-private-subnet
+  InternetGateway:
+    Type: 'AWS::EC2::InternetGateway'
+    Properties:
+      Tags:
+        - Key: Application
+          Value: !Ref 'AWS::StackId'
+        - Key: Name
+          Value: Richardson-LB-ig
+  AttachGateway:
+    Type: 'AWS::EC2::VPCGatewayAttachment'
+    Properties:
+      VpcId: !Ref VPC
+      InternetGatewayId: !Ref InternetGateway
+  PublicRouteTable:
+    Type: 'AWS::EC2::RouteTable'
+    Properties:
+      VpcId: !Ref VPC
+      Tags:
+        - Key: Application
+          Value: !Ref 'AWS::StackId'
+        - Key: Name
+          Value: Richardson-LB-public-rt
+  PublicRouteToIG:
+    Type: 'AWS::EC2::Route'
+    DependsOn: AttachGateway
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+  PublicSubnetRouteTableAssociation:
+    Type: 'AWS::EC2::SubnetRouteTableAssociation'
+    Properties:
+      SubnetId: !Ref PublicSubnet
+      RouteTableId: !Ref PublicRouteTable
+  NATIPAddress:
+    Type: 'AWS::EC2::EIP'
+    DependsOn: AttachGateway
+    Properties:
+      Domain: vpc
+  NATGateway:
+    Type: 'AWS::EC2::NatGateway'
+    Properties:
+      AllocationId: !GetAtt 'NATIPAddress.AllocationId' #!Ref NATIPAddress
+      ConnectivityType: public
+      SubnetId: !Ref PublicSubnet
+      Tags:
+        - Key: Application
+          Value: !Ref 'AWS::StackId'
+        - Key: Name
+          Value: Richardson-LB-natgw
+  PrivateRouteTable:
+    Type: 'AWS::EC2::RouteTable'
+    Properties:
+      VpcId: !Ref VPC
+      Tags:
+        - Key: Application
+          Value: !Ref 'AWS::StackId'
+        - Key: Name
+          Value: Richardson-LB-private-rt
+  PrivateRouteToNAT:
+    Type: 'AWS::EC2::Route'
+    DependsOn: NATGateway
+    Properties:
+      RouteTableId: !Ref PrivateRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      NatGatewayId: !Ref NATGateway
+  PrivateSubnetRouteTableAssociation:
+    Type: 'AWS::EC2::SubnetRouteTableAssociation'
+    Properties:
+      SubnetId: !Ref PrivateSubnet
+      RouteTableId: !Ref PrivateRouteTable
+  ProxyIPAddress:
+    Type: 'AWS::EC2::EIP'
+    DependsOn: AttachGateway
+    Properties:
+      Domain: vpc
+      InstanceId: !Ref ProxyInstance
+  SecurityGroup:
+    Type: 'AWS::EC2::SecurityGroup'
+    Properties:
+      VpcId: !Ref VPC
+      GroupDescription: Enable SSH access from trusted sources.  Port 80 or 443 access from appropraite sources
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: '22'
+          ToPort: '22'
+          CidrIp: 192.168.0.0/23 #TODO: update to refer to correct VPC block
+        - IpProtocol: tcp
+          FromPort: '22'
+          ToPort: '22'
+          CidrIp: 130.108.0.0/16  # WSU CIDR
+        - IpProtocol: tcp
+          FromPort: '22'
+          ToPort: '22'
+          CidrIp: 76.35.75.170/32  # TODO Replace with home / trusted public IP
+          # TODO add rule(s) for port 80 access
+        - IpProtocol: tcp
+          FromPort: '80'
+          ToPort: '80'
+          CidrIp: 0.0.0.0/0
+        - IpProtocol: icmp
+          FromPort: '-1'
+          ToPort: '-1'
+          CidrIp: 0.0.0.0/0
+      Tags: 
+        - Key: Name
+          Value: Richardson-LB-sg
+  HostSecurityGroup:
+      Type: 'AWS::EC2::SecurityGroup'
+      Properties:
+        VpcId: !Ref VPC
+        GroupDescription: Enable SSH access from trusted sources.  Port 80 or 443 access from appropraite sources
+        SecurityGroupIngress:
+          - IpProtocol: tcp
+            FromPort: '22'
+            ToPort: '22'
+            CidrIp: 192.168.0.0/23
+          - IpProtocol: tcp
+            FromPort: '80'
+            ToPort: '80'
+            CidrIp: 192.168.0.10/32
+          - IpProtocol: icmp
+            FromPort: '-1'
+            ToPort: '-1'
+            CidrIp: 0.0.0.0/0
+          - IpProtocol: tcp
+            FromPort: '9000'
+            ToPort: '9000'
+            CidrIp: 9.234.106.48/28
+          - IpProtocol: tcp
+            FromPort: '8082'
+            ToPort: '8082'
+            CidrIp: 0.0.0.0/0
+        Tags: 
+          - Key: Name
+            Value: Richardson-LB-sg2
+  ProxyInstance:
+    Type: 'AWS::EC2::Instance'
+    DependsOn: PublicRouteToIG
+    Properties:
+      ImageId: !FindInMap [AWSRegionAMI, !Ref "AWS::Region", HVM64]
+      InstanceType: t2.micro
+      KeyName: !Ref KeyName
+      Tags:
+        - Key: Application
+          Value: !Ref 'AWS::StackId'
+        - Key: Name
+          Value: Richardson-LB-proxy
+      NetworkInterfaces:
+        - GroupSet:
+            - !Ref SecurityGroup
+          DeviceIndex: '0'
+          DeleteOnTermination: 'true'
+          SubnetId: !Ref PublicSubnet
+          PrivateIpAddress: 192.168.0.10 # TODO - must be valid for public subnet
+      UserData:
+        Fn::Base64:
+          !Sub |
+            #!/bin/bash -xe
+            apt-get update && \
+            # TODO need to install haproxy
+            hostnamectl set-hostname richardson-proxy && \
+            sudo apt install -y haproxy git && \
+            apt-get install -y git && \
+            sudo systemctl start haproxy && \
+            sudo systemctl enable haproxy && \
+
+            curl -fsSL https://get.docker.com -o get-docker.sh && \
+            sudo sh get-docker.sh && \
+            sudo systemctl enable --now docker && \
+            until docker info >/dev/null 2>&1; do
+                sleep 1
+            done 
+            reboot
+  WebServ1Instance:
+    Type: 'AWS::EC2::Instance'
+    DependsOn: NATGateway
+    Properties:
+      ImageId: !FindInMap [AWSRegionAMI, !Ref "AWS::Region", HVM64]
+      InstanceType: t2.micro
+      KeyName: !Ref KeyName
+      Tags:
+        - Key: Application
+          Value: !Ref 'AWS::StackId'
+        - Key: Name
+          Value: Richardson-LB-webserv1
+      NetworkInterfaces:
+        - GroupSet:
+            - !Ref HostSecurityGroup
+          AssociatePublicIpAddress: 'false'
+          DeviceIndex: '0'
+          DeleteOnTermination: 'true'
+          SubnetId: !Ref PrivateSubnet
+          PrivateIpAddress: 192.168.1.11 # TODO - must be valid for the private subnet
+      UserData:
+        Fn::Base64:
+          !Sub |
+            #!/bin/bash -xe
+            apt-get update && \
+            # TODO install docker
+              curl -fsSL https://get.docker.com -o get-docker.sh && \
+              sudo sh get-docker.sh && \
+              sudo systemctl enable --now docker && \
+              until docker info >/dev/null 2>&1; do
+                  sleep 1
+              done 
+              apt-get install -y git && \
+              # TODO give it a hostname - hostnamectl  && \
+              hostnamectl set-hostname richardson-webserv1 && \
+              # TODO pull & run your website container
+              sudo docker pull aaronjrichardson/dockerfile:latest && \
+              sudo docker stop test-container
+              sudo docker rm test-container
+              sudo docker run -d -p 8082:80 --restart always --name test-container aaronjrichardson/dockerfile:latest && \
+              reboot
+# TODO: create 2 more instances attached to the private subnet
+  WebServ2Instance:
+    Type: 'AWS::EC2::Instance'
+    DependsOn: NATGateway
+    Properties:
+      ImageId: !FindInMap [AWSRegionAMI, !Ref "AWS::Region", HVM64]
+      InstanceType: t2.micro
+      KeyName: !Ref KeyName
+      Tags:
+        - Key: Application
+          Value: !Ref 'AWS::StackId'
+        - Key: Name
+          Value: Richardson-LB-webserv2
+      NetworkInterfaces:
+        - GroupSet:
+            - !Ref HostSecurityGroup
+          AssociatePublicIpAddress: 'false'
+          DeviceIndex: '0'
+          DeleteOnTermination: 'true'
+          SubnetId: !Ref PrivateSubnet
+          PrivateIpAddress: 192.168.1.12 # TODO - must be valid for the private subnet
+      UserData:
+        Fn::Base64:
+          !Sub |
+            #!/bin/bash -xe
+            apt-get update && \
+            # TODO install docker
+              curl -fsSL https://get.docker.com -o get-docker.sh && \
+              sudo sh get-docker.sh && \
+              sudo systemctl enable --now docker && \
+              until docker info >/dev/null 2>&1; do
+                  sleep 1
+              done
+              apt-get install -y git && \
+              # TODO give it a hostname - hostnamectl  && \
+              hostnamectl set-hostname richardson-webserv2 && \
+              # TODO pull & run your website container
+              sudo docker pull aaronjrichardson/dockerfile:latest && \
+              sudo docker run -d -p 80:80 --restart always aaronjrichardson/dockerfile:latest && \
+              reboot
+  WebServ3Instance:
+      Type: 'AWS::EC2::Instance'
+      DependsOn: NATGateway
+      Properties:
+        ImageId: !FindInMap [AWSRegionAMI, !Ref "AWS::Region", HVM64]
+        InstanceType: t2.micro
+        KeyName: !Ref KeyName
+        Tags:
+          - Key: Application
+            Value: !Ref 'AWS::StackId'
+          - Key: Name
+            Value: Richardson-LB-webserv3
+        NetworkInterfaces:
+          - GroupSet:
+              - !Ref HostSecurityGroup
+            AssociatePublicIpAddress: 'false'
+            DeviceIndex: '0'
+            DeleteOnTermination: 'true'
+            SubnetId: !Ref PrivateSubnet
+            PrivateIpAddress: 192.168.1.13 # TODO - must be valid for the private subnet
+        UserData:
+          Fn::Base64:
+            !Sub |
+            #!/bin/bash -xe
+            apt-get update && \
+            # TODO install docker
+              curl -fsSL https://get.docker.com -o get-docker.sh && \
+              sudo sh get-docker.sh && \
+              sudo systemctl enable --now docker && \
+              until docker info >/dev/null 2>&1; do
+                  sleep 1
+              done
+              apt-get install -y git && \
+              # TODO give it a hostname - hostnamectl  && \
+              hostnamectl set-hostname richardson-webserv3 && \
+              # TODO pull & run your website container
+              sudo docker pull aaronjrichardson/dockerfile:latest && \
+              sudo docker run -d -p 80:80 --restart always aaronjrichardson/dockerfile:latest && \
+              reboot

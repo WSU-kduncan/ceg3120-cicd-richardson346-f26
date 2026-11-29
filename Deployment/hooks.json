@@ -10,7 +10,7 @@
         "match":
         {
             "type": "payload-hmac-sha256",
-            "secret": "yoursecret",
+            "secret": "DOCKER_USERNAME",
             "parameter":
             {
                 "source": "header",

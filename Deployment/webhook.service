@@ -3,7 +3,8 @@ Description=webhook service to start listening when the ec2 is turned on
 After=multi-user.target
 
 [Service]
-ExecStart=/usr/bin/bash /home/ubuntu/script.sh
+WorkingDirectory=/home/ubuntu
+ExecStart=/usr/bin/bash /home/ubuntu/hooks.json -port 9000 -verbose
 Type=simple
 
 [Install]

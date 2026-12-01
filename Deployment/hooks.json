@@ -1,7 +1,7 @@
 [
 {
     "id": "redeploy-webhook",
-    "execute-command": "./deploment/script.sh",
+    "execute-command": "/home/ubuntu/script.sh",
     "Command-working-directory": "/home/ubuntu",
     "response-message": "Webhook accepted, Running script",
     "trigger-rule": {

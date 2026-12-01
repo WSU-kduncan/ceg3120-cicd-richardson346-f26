@@ -2,19 +2,19 @@
 {
     "id": "redeploy-webhook",
     "execute-command": "./deploment/script.sh",
-    "Command-working-directory": "./Deployment"
-    "trigger-rule": 
-    {
-        "and": 
-        [
-        "match":
-        {
-            "type": "payload-hmac-sha256",
-            "secret": "DOCKER_USERNAME",
-            "parameter":
+    "Command-working-directory": "/home/ubuntu",
+    "response-message": "Webhook accepted, Running script",
+    "trigger-rule": {
+        "and": [
             {
-                "source": "header",
-                "name": "X-Hub-Signature-256"
+            "match": {
+                "type": "payload-hmac-sha256",
+                "secret": "DOCKER_USERNAME",
+                "parameter":
+                {
+                    "source": "header",
+                    "name": "X-Hub-Signature-256"
+                }
             }
         },
         {

@@ -5,6 +5,7 @@
     - Volume Size: 30 gb
     - Security group configuration: 
     - Security group configuration justification: 
+    -
 
 **Part 2 Documentation**
 

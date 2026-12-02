@@ -7,3 +7,5 @@
     - Security group configuration justification: 
 
 **Part 2 Documentation**
+
+**Part 3 Documentation**

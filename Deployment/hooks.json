@@ -2,7 +2,7 @@
 {
     "id": "redeploy-webhook",
     "execute-command": "/home/ubuntu/script.sh",
-    "Command-working-directory": "/home/ubuntu",
+    "command-working-directory": "/home/ubuntu",
     "response-message": "Webhook accepted, Running script",
     "trigger-rule": {
         "and": [
@@ -24,8 +24,8 @@
             "value": "published",
             "parameter":
             {
-              "source": "header",
-              "name": "X-Github-Event"
+              "source": "payload",
+              "name": "action"
             }
           }
         }

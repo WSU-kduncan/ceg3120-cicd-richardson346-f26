@@ -21,23 +21,11 @@
           "match":
           {
             "type": "value",
-            "value": "completed",
+            "value": "tag",
             "parameter":
             {
               "source": "payload",
-              "name": "action"
-            }
-          }
-        },
-        {
-          "match":
-          {
-            "type": "value",
-            "value": "success",
-            "parameter":
-            {
-              "source": "payload",
-              "name": "workflow_run.conclusion"
+              "name": "ref_type"
             }
           }
         }

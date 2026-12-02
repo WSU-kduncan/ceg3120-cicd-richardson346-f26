@@ -24,8 +24,8 @@
             "value": "published",
             "parameter":
             {
-              "source": "payload",
-              "name": "action"
+              "source": "header",
+              "name": "X-Github-Event"
             }
           }
         }

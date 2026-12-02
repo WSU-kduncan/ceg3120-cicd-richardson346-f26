@@ -1,4 +1,4 @@
-#!/bin/bash -xe
+#!/bin/bash
             sudo docker pull aaronjrichardson/dockerfile:latest
             sudo docker stop test-container
             sudo docker rm test-container

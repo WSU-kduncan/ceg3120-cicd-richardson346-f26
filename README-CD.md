@@ -46,25 +46,20 @@
 1.  Continuous Deployment Project Overview
     - The goal of this project is to create a repository that hosts a webhook that connected to an AWS instance that will host a dockerhub website image that is updated upon a specific event in the repository. 
     - Tools used in this project include Docker to host the website image that the AWS pulls to make a container with. github Actions to allow the repository to send the html an css files to be made into a dockerhub image. Github Webhooks to connect the AWS instance and the repository so that when a new version of the HTML and CSS files are made then the AWS instance will download a new version of the dockerhub image.
-    - ![Diagram of the project](images/)
+    - ![Diagram of the project](images/Project7-diagram.png)
 2. Resources section
     - https://docs.github.com/en/webhooks/using-webhooks/validating-webhook-deliveries Guided on how to delivery webhook payloads.
     - https://github.com/adnanh/webhook/blob/master/docs/Hook-Rules.md Guided on how to properly make the hook file.
     - AI used to generate website html and css from prompt "Generate me 2 html files an a css file for a website themed around gaming laptops"
 
 Testing and Proof
-1. ![](images/testingP7-1.png)
-2. ![](images/testingP7-2.png)
-3. ![](images/testingP7-3.png)
-4. ![](images/testingP7-4.png)
-5. ![](images/testingP7-5.png)
-6. ![](images/testingP7-6.png)
-7. ![](images/testingP7-7.png)
-8. ![](images/testingP7-8-1.png) ![](images/testingP7-8-2.png)
-9. ![](images/testingP7-9.png)
-10. ![](images/testingP7-10.png)
-
-
-Citations:
-
-https://docs.github.com/en/webhooks/using-webhooks/validating-webhook-deliveries 
+1. ![Instance and Security Group](images/testingP7-1.png)
+2. ![Docker on the instance](images/testingP7-2.png)
+3. ![Site from my image](images/testingP7-3.png)
+4. ![Refresh script](images/testingP7-4.png)
+5. ![Restart behavior ](images/testingP7-5.png)
+6. ![Hooks loaded](images/testingP7-6.png)
+7. ![Services active](images/testingP7-7.png)
+8. ![Successful delivery on github](images/testingP7-8-1.png) ![webhook log entry for delivery](images/testingP7-8-2.png)
+9. ![Negative test](images/testingP7-9.png)
+10. ![Visible change on website](images/testingP7-10-1.png) ![Docker ps before and after pushing a new tagged version](images/testingP7-10-2.png)

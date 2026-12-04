@@ -60,7 +60,7 @@ Testing and Proof
 5. ![](images/testingP7-5.png)
 6. ![](images/testingP7-6.png)
 7. ![](images/testingP7-7.png)
-8. ![](images/testingP7-8.png)
+8. ![](images/testingP7-8-1.png) ![](images/testingP7-8-2.png)
 9. ![](images/testingP7-9.png)
 10. ![](images/testingP7-10.png)
 
